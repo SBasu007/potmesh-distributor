@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { StyleSheet, View, ActivityIndicator, Alert } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -236,6 +237,7 @@ const MAP_HTML = `
 
 export default function ExploreScreen() {
   const params = useLocalSearchParams();
+  const insets = useSafeAreaInsets();
   const campaignId = params.campaignId ? Number(params.campaignId) : null;
   
   const [campaignData, setCampaignData] = useState<CampaignWithAreas | null>(null);
@@ -286,7 +288,7 @@ export default function ExploreScreen() {
   }
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { paddingTop: insets.top }]}>
       {campaignData && (
         <View style={styles.infoBar}>
           <ThemedText type="subtitle" numberOfLines={1}>
@@ -367,7 +369,6 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 50,
   },
   messageContainer: {
     flex: 1,
@@ -383,8 +384,11 @@ const styles = StyleSheet.create({
   infoBar: {
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0, 0, 0, 0.1)',
-    backgroundColor: 'white',
+    borderBottomColor: '#e0e0e0',
+    backgroundColor: '#f9f9f9',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   infoText: {
     fontSize: 14,
@@ -402,10 +406,11 @@ const styles = StyleSheet.create({
     bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     zIndex: 10,
   },
   loadingText: {
     marginTop: 12,
+    fontSize: 14,
   },
 });

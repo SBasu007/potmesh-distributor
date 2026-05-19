@@ -1,6 +1,22 @@
 import { Campaign, CampaignWithAreas } from '@/types/campaign';
+import { Distributor } from '@/types/distributor';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000';
+
+let currentDistributor: Distributor | null = null;
+
+// Set the current distributor context
+export const setDistributorContext = (distributor: Distributor | null) => {
+  currentDistributor = distributor;
+  console.log('🔐 Distributor context set:', distributor?.id);
+};
+
+const logWithContext = (message: string, ...args: any[]) => {
+  const contextStr = currentDistributor 
+    ? `[Distributor ${currentDistributor.id}] ` 
+    : '[No Distributor] ';
+  console.log(contextStr + message, ...args);
+};
 
 console.log('📡 API URL:', API_BASE_URL);
 
@@ -8,17 +24,17 @@ export const campaignApi = {
   // Fetch all campaigns
   getCampaigns: async (): Promise<Campaign[]> => {
     try {
-      console.log('🔄 Fetching campaigns from:', `${API_BASE_URL}/api/campaigns`);
+      logWithContext('🔄 Fetching campaigns from:', `${API_BASE_URL}/api/campaigns`);
       const response = await fetch(`${API_BASE_URL}/api/campaigns`);
-      console.log('Response status:', response.status);
+      logWithContext('Response status:', response.status);
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: Failed to fetch campaigns`);
       }
       const data = await response.json();
-      console.log('✅ Campaigns fetched:', data.campaigns.length);
+      logWithContext('✅ Campaigns fetched:', data.campaigns.length);
       return data.campaigns;
     } catch (error) {
-      console.error('❌ getCampaigns error:', error);
+      logWithContext('❌ getCampaigns error:', error);
       throw error;
     }
   },
@@ -26,16 +42,16 @@ export const campaignApi = {
   // Fetch single campaign with areas
   getCampaignWithAreas: async (campaignId: number): Promise<CampaignWithAreas> => {
     try {
-      console.log('🔄 Fetching campaign:', campaignId);
+      logWithContext('🔄 Fetching campaign:', campaignId);
       const response = await fetch(`${API_BASE_URL}/api/campaign/${campaignId}`);
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: Failed to fetch campaign details`);
       }
       const data = await response.json();
-      console.log('✅ Campaign fetched:', campaignId);
+      logWithContext('✅ Campaign fetched:', campaignId);
       return data;
     } catch (error) {
-      console.error('❌ getCampaignWithAreas error:', error);
+      logWithContext('❌ getCampaignWithAreas error:', error);
       throw error;
     }
   },
@@ -43,21 +59,24 @@ export const campaignApi = {
   // Accept a campaign
   acceptCampaign: async (campaignId: number): Promise<Campaign> => {
     try {
-      console.log('✅ Accepting campaign:', campaignId);
+      logWithContext('✅ Accepting campaign:', campaignId);
       const response = await fetch(`${API_BASE_URL}/api/campaign/${campaignId}/accept`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({
+          distributorId: currentDistributor?.id,
+        }),
       });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: Failed to accept campaign`);
       }
       const data = await response.json();
-      console.log('✅ Campaign accepted:', campaignId);
+      logWithContext('✅ Campaign accepted:', campaignId);
       return data.campaign;
     } catch (error) {
-      console.error('❌ acceptCampaign error:', error);
+      logWithContext('❌ acceptCampaign error:', error);
       throw error;
     }
   },
@@ -65,21 +84,24 @@ export const campaignApi = {
   // Decline a campaign
   declineCampaign: async (campaignId: number): Promise<Campaign> => {
     try {
-      console.log('❌ Declining campaign:', campaignId);
+      logWithContext('❌ Declining campaign:', campaignId);
       const response = await fetch(`${API_BASE_URL}/api/campaign/${campaignId}/decline`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({
+          distributorId: currentDistributor?.id,
+        }),
       });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: Failed to decline campaign`);
       }
       const data = await response.json();
-      console.log('✅ Campaign declined:', campaignId);
+      logWithContext('✅ Campaign declined:', campaignId);
       return data.campaign;
     } catch (error) {
-      console.error('❌ declineCampaign error:', error);
+      logWithContext('❌ declineCampaign error:', error);
       throw error;
     }
   },

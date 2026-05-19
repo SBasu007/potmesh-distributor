@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { StyleSheet, ScrollView, View, Text, TouchableOpacity, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Campaign } from '@/types/campaign';
-import { campaignApi } from '@/services/campaign-api';
+import { campaignApi, setDistributorContext } from '@/services/campaign-api';
+import { useAuth } from '@/contexts/AuthContext';
 import { router } from 'expo-router';
 
 export default function HomeScreen() {
@@ -11,6 +13,16 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const { distributor, logout } = useAuth();
+  const insets = useSafeAreaInsets();
+
+  // Set distributor context in campaignApi
+  useEffect(() => {
+    if (distributor) {
+      console.log('📍 Setting distributor context:', distributor.id);
+      setDistributorContext(distributor);
+    }
+  }, [distributor]);
 
   const fetchCampaigns = async () => {
     try {
@@ -121,7 +133,7 @@ export default function HomeScreen() {
               📏 Area: {campaign.total_area_km2.toFixed(2)} km²
             </ThemedText>
             <ThemedText style={styles.detailText}>
-              💰 Price: ${campaign.total_price.toFixed(2)}
+              💰 Price: Rs. {campaign.total_price.toFixed(2)}
             </ThemedText>
             {campaign.distributor_note && (
               <ThemedText style={styles.noteText}>
@@ -184,10 +196,55 @@ export default function HomeScreen() {
     );
   }
 
+  const handleLogout = async () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Logout',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              console.log('🔄 Logout initiated for distributor:', distributor?.id);
+              await logout();
+              console.log('✅ Logout successful');
+            } catch (error) {
+              Alert.alert('Error', 'Failed to logout');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <ThemedText type="title">Campaigns</ThemedText>
+        <View style={styles.headerContent}>
+          <View style={styles.headerLeft}>
+            {distributor && (
+              <>
+                <ThemedText style={styles.distributorName}>
+                  👤 {distributor.name}
+                </ThemedText>
+                <ThemedText style={styles.distributorInfo}>
+                  ID: {distributor.id.substring(0, 8)}...
+                </ThemedText>
+              </>
+            )}
+          </View>
+          <TouchableOpacity
+            style={styles.logoutButton}
+            onPress={handleLogout}
+          >
+            <Text style={styles.logoutButtonText}>Logout</Text>
+          </TouchableOpacity>
+        </View>
         <ThemedText style={styles.subtitle}>
           {campaigns.length} campaign{campaigns.length !== 1 ? 's' : ''} available
         </ThemedText>
@@ -225,18 +282,60 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   header: {
-    padding: 20,
-    paddingTop: 60,
+    padding: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  headerLeft: {
+    flex: 1,
+    marginRight: 12,
+  },
+  distributorName: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  distributorInfo: {
+    fontSize: 11,
+    marginTop: 2,
+    opacity: 0.6,
+  },
+  logoutButton: {
+    backgroundColor: '#ef4444',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+    minWidth: 80,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  logoutButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 13,
   },
   subtitle: {
-    marginTop: 4,
-    opacity: 0.7,
+    marginTop: 0,
+    opacity: 0.65,
+    fontSize: 13,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     padding: 16,
+    paddingBottom: 24,
   },
   card: {
     borderRadius: 12,
@@ -244,20 +343,25 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 4,
+    borderWidth: 0.5,
+    borderColor: '#e0e0e0',
   },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 12,
+    gap: 12,
   },
   badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    minWidth: 70,
+    alignItems: 'center',
   },
   badge_pending: {
     backgroundColor: '#FFA500',
@@ -273,21 +377,26 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: '#fff',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: 'bold',
   },
   cardDetails: {
-    gap: 8,
+    gap: 10,
     marginBottom: 16,
   },
   detailText: {
-    fontSize: 14,
+    fontSize: 13,
+    lineHeight: 20,
   },
   noteText: {
     fontSize: 12,
     fontStyle: 'italic',
-    marginTop: 4,
-    opacity: 0.8,
+    marginTop: 6,
+    opacity: 0.75,
+    paddingLeft: 8,
+    borderLeftWidth: 2,
+    borderLeftColor: '#0891b2',
+    paddingVertical: 4,
   },
   actions: {
     flexDirection: 'row',
@@ -295,34 +404,41 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    padding: 12,
+    paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 2,
   },
   acceptButton: {
-    backgroundColor: '#4CAF50',
+    backgroundColor: '#10b981',
   },
   declineButton: {
-    backgroundColor: '#F44336',
+    backgroundColor: '#ef4444',
   },
   mapButton: {
-    backgroundColor: '#2196F3',
+    backgroundColor: '#0891b2',
   },
   buttonDisabled: {
     opacity: 0.6,
   },
   buttonText: {
     color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
+    fontWeight: '600',
+    fontSize: 15,
   },
   emptyState: {
     padding: 32,
     alignItems: 'center',
+    marginTop: 48,
   },
   emptyText: {
     opacity: 0.6,
+    fontSize: 16,
   },
 });
